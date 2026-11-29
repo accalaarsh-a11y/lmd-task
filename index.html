@@ -4,72 +4,510 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1a2b4c">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="LMD Tasks">
   <title>LMD Daily Tasks & KPI System</title>
-  <link rel="icon" type="image/png" href="./logo.png">
-  <link rel="apple-touch-icon" href="./logo.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1a2b4c 0%, #263e6e 100%);
-      color: #ffffff;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      text-align: center;
-    }
-    .card {
-      background: #ffffff;
-      color: #1a2b4c;
-      max-width: 420px;
-      width: 100%;
-      border-radius: 16px;
-      padding: 28px 24px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
-    }
-    .logo-img {
-      width: 72px;
-      height: 72px;
-      object-fit: contain;
-      border-radius: 14px;
-      margin-bottom: 12px;
-    }
-    h1 { font-size: 20px; margin-bottom: 6px; }
-    p { font-size: 13px; color: #556278; margin-bottom: 20px; line-height: 1.5; }
-    .btn {
-      display: inline-block;
-      width: 100%;
-      padding: 12px 18px;
-      background: #1a2b4c;
-      color: #ffffff;
-      text-decoration: none;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 14px;
-      transition: background 0.2s;
-    }
-    .btn:hover { background: #2c4370; }
-    .hint {
-      margin-top: 14px;
-      font-size: 12px;
-      color: #7a869a;
-    }
+    :root { --lmd-primary: #1a2b4c; --lmd-accent: #c5a059; --lmd-bg: #f4f6f9; }
+    body { background-color: var(--lmd-bg); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .navbar-lmd { background-color: var(--lmd-primary); color: #fff; }
+    .btn-lmd { background-color: var(--lmd-primary); color: #fff; border: none; }
+    .btn-lmd:hover { background-color: #2c4370; color: #fff; }
+    .btn-gold { background-color: var(--lmd-accent); color: #fff; border: none; }
+    .btn-gold:hover { background-color: #b08d47; color: #fff; }
+    .auth-box { max-width: 440px; margin: 50px auto; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .badge-priority-Urgent { background-color: #dc3545; }
+    .badge-priority-High { background-color: #fd7e14; }
+    .badge-priority-Normal { background-color: #0d6efd; }
+    .badge-priority-Low { background-color: #6c757d; }
+    .loader-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 9999; display: none; align-items: center; justify-content: center; }
+    .table-responsive { max-height: 540px; overflow-y: auto; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <img src="./logo.png" alt="LMD Logo" class="logo-img" onerror="this.style.display='none'">
-    <h1>LMD Daily Tasks & KPI System</h1>
-    <p>Launch the official workspace directly without Google account path conflicts.</p>
-    <a id="launchBtn" class="btn" href="https://script.google.com/macros/s/AKfycbzX2-3st2tFPUtuhPGKSWo4_6--Eg0fU4xNwEZ6uyXU0ihjjP5bfFt117PLAFs67jOv/exec" target="_top">
-      Open LMD Tasks System
-    </a>
-    <div class="hint">Tip: Install this page from browser menu to keep the LMD icon on Desktop or Home Screen.</div>
+
+<div id="loader" class="loader-overlay">
+  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+</div>
+
+<!-- شاشة دخول سريعة للموظف/المدير -->
+<div id="authSection" class="container">
+  <div class="card auth-box p-4 bg-white">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+      <div>
+        <h4 class="fw-bold mb-1" style="color: var(--lmd-primary);">LMD°</h4>
+        <div class="text-muted small" data-i18n="appSubtitle">Daily Tasks & KPI System</div>
+      </div>
+      <button class="btn btn-sm btn-outline-secondary" onclick="toggleLanguage()" id="authLangBtn">عربي</button>
+    </div>
+    <form onsubmit="handleQuickEnter(event)">
+      <div class="mb-3">
+        <label class="form-label" data-i18n="yourName">Your Name</label>
+        <input type="text" id="userNameInput" class="form-control" required placeholder="e.g. Alaa Hossam">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" data-i18n="department">Department</label>
+        <select id="userDeptSelect" class="form-select" required></select>
+      </div>
+      <button type="submit" class="btn btn-lmd w-100 py-2" data-i18n="enterSystem">Enter Workspace</button>
+    </form>
   </div>
+</div>
+
+<!-- التطبيق الرئيسي -->
+<div id="appSection" class="d-none">
+  <nav class="navbar navbar-lmd px-3 py-2">
+    <div class="container-fluid">
+      <span class="navbar-brand text-white fw-bold mb-0">
+        LMD° <span class="fw-light border-start ps-2 ms-1" style="border-color: rgba(255,255,255,0.3)!important;" data-i18n="appTitle">Daily Tasks</span>
+      </span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-dark" id="userBadge"></span>
+        <button class="btn btn-sm btn-outline-light" onclick="toggleLanguage()" id="appLangBtn">عربي</button>
+        <button class="btn btn-sm btn-danger" onclick="logout()" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+        <i class="fa-solid fa-plus me-1"></i> <span data-i18n="addNewTask">Log New Task</span>
+      </button>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-success" onclick="exportExcel()"><i class="fa-solid fa-file-excel me-1"></i> Excel</button>
+        <button class="btn btn-sm btn-lmd" onclick="loadTasks()"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+    </div>
+
+    <div class="card p-3 mb-3 border-0 shadow-sm">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <input type="text" id="filterSearch" class="form-control form-control-sm" oninput="renderTasks()" placeholder="Search code, task, employee, assigned to...">
+        </div>
+        <div class="col-md-2">
+          <select id="filterDept" class="form-select form-select-sm" onchange="renderTasks()"></select>
+        </div>
+        <div class="col-md-2">
+          <select id="filterProject" class="form-select form-select-sm" onchange="renderTasks()">
+            <option value="">All Projects</option>
+            <option value="One Ninety">One Ninety</option>
+            <option value="3'Sixty">3'Sixty</option>
+            <option value="Stei8ht">Stei8ht</option>
+            <option value="Zoya">Zoya</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select id="filterPriority" class="form-select form-select-sm" onchange="renderTasks()">
+            <option value="">Priority</option>
+            <option value="Urgent">Urgent</option><option value="High">High</option>
+            <option value="Normal">Normal</option><option value="Low">Low</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select id="filterStatus" class="form-select form-select-sm" onchange="renderTasks()">
+            <option value="">All Statuses</option>
+            <option value="Open">Open</option><option value="In Progress">In Progress</option>
+            <option value="Pending">Pending</option><option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small" id="tasksTable">
+          <thead class="table-dark sticky-top">
+            <tr>
+              <th data-i18n="colCode">Code</th>
+              <th data-i18n="colDept">Dept</th>
+              <th data-i18n="colProject">Project</th>
+              <th data-i18n="colTitle">Task</th>
+              <th data-i18n="colEmp">Created By</th>
+              <th data-i18n="colAssignedTo">Assigned To</th>
+              <th data-i18n="colPriority">Priority</th>
+              <th data-i18n="colDeadline">Deadline</th>
+              <th data-i18n="colStatus">Status</th>
+              <th data-i18n="colActions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tasksTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal إضافة تاسك جديد -->
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" onsubmit="handleAddTask(event)">
+      <div class="modal-header">
+        <h5 class="modal-title" data-i18n="addNewTask">Log New Task</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="department">Department</label>
+            <select id="taskDept" class="form-select form-select-sm" required></select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="colProject">Project</label>
+            <select id="taskProject" class="form-select form-select-sm" required>
+              <option value="One Ninety">One Ninety</option>
+              <option value="3'Sixty">3'Sixty</option>
+              <option value="Stei8ht">Stei8ht</option>
+              <option value="Zoya">Zoya</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small" data-i18n="colTitle">Task Title</label>
+            <input type="text" id="taskTitle" class="form-control form-control-sm" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label small" data-i18n="description">Description</label>
+            <textarea id="taskDesc" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="colAssignedTo">Assigned To (موجه إلى)</label>
+            <input type="text" id="taskAssignedTo" list="employeesList" class="form-control form-control-sm" placeholder="Select or type name..." required>
+            <datalist id="employeesList"></datalist>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="colPriority">Priority</label>
+            <select id="taskPriority" class="form-select form-select-sm" required>
+              <option value="Normal">Normal</option><option value="Urgent">Urgent</option>
+              <option value="High">High</option><option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="colDeadline">Deadline</label>
+            <input type="date" id="taskDeadline" class="form-control form-control-sm" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small" data-i18n="phone">Mobile Number</label>
+            <input type="tel" id="taskPhone" class="form-control form-control-sm" placeholder="010XXXXXXXX">
+          </div>
+          <div class="col-12">
+            <label class="form-label small" data-i18n="attachPhoto">Attach Photo (Optional)</label>
+            <input type="file" id="taskPhoto" class="form-control form-control-sm" accept="image/*">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-lmd btn-sm" data-i18n="saveTask">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal تعديل حالة التاسك -->
+<div class="modal fade" id="editTaskModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" onsubmit="handleUpdateTask(event)">
+      <div class="modal-header">
+        <h5 class="modal-title">Update Task: <span id="editTaskCodeLabel"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editTaskCode">
+        <div class="mb-2">
+          <label class="form-label small">Status</label>
+          <select id="editStatus" class="form-select form-select-sm" onchange="togglePendingReason()" required>
+            <option value="Open">Open</option><option value="In Progress">In Progress</option>
+            <option value="Pending">Pending</option><option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="mb-2 d-none" id="pendingReasonDiv">
+          <label class="form-label small text-danger">Pending Reason (Required)</label>
+          <textarea id="editPendingReason" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small">Priority</label>
+            <select id="editPriority" class="form-select form-select-sm">
+              <option value="Urgent">Urgent</option><option value="High">High</option>
+              <option value="Normal">Normal</option><option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Deadline</label>
+            <input type="date" id="editDeadline" class="form-control form-control-sm">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-lmd btn-sm">Update</button></div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let currentUser = null, allDepartments = [], allTasks = [], filteredTasks = [], currentLang = 'en';
+
+  const Toast = Swal.mixin({
+    toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true
+  });
+
+  function showToast(message, isSuccess = true) {
+    Toast.fire({ icon: isSuccess ? 'success' : 'error', title: message });
+  }
+
+  function showLoader(show) {
+    document.getElementById('loader').style.display = show ? 'flex' : 'none';
+  }
+
+  const i18n = {
+    en: {
+      appSubtitle: "Daily Tasks & KPI System", appTitle: "Daily Tasks", yourName: "Your Name",
+      department: "Department", enterSystem: "Enter Workspace", addNewTask: "Log New Task",
+      colCode: "Code", colDept: "Dept", colProject: "Project", colTitle: "Task",
+      colEmp: "Created By", colAssignedTo: "Assigned To", colPriority: "Priority",
+      colDeadline: "Deadline", colStatus: "Status", colActions: "Actions",
+      description: "Description", phone: "Mobile Number", attachPhoto: "Attach Photo (Optional)", saveTask: "Save Task"
+    },
+    ar: {
+      appSubtitle: "نظام المهام اليومية ومؤشرات الأداء", appTitle: "المهام اليومية", yourName: "اسمك بالكامل",
+      department: "الإدارة", enterSystem: "دخول النظام", addNewTask: "تسجيل مهمة جديدة",
+      colCode: "الكود", colDept: "الإدارة", colProject: "المشروع", colTitle: "المهمة",
+      colEmp: "أنشئت بواسطة", colAssignedTo: "موجه إلى", colPriority: "الأولوية",
+      colDeadline: "آخر موعد", colStatus: "الحالة", colActions: "إجراءات",
+      description: "التفاصيل", phone: "رقم الموبايل", attachPhoto: "إرفاق صورة (اختياري)", saveTask: "حفظ المهمة"
+    }
+  };
+
+  window.onload = () => {
+    showLoader(true);
+    google.script.run.withSuccessHandler(depts => {
+      allDepartments = depts || [];
+      populateDeptDropdowns();
+      showLoader(false);
+    }).getDepartments();
+  };
+
+  function toggleLanguage() {
+    currentLang = currentLang === 'en' ? 'ar' : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    const txt = currentLang === 'en' ? 'عربي' : 'English';
+    document.getElementById('authLangBtn').innerText = txt;
+    document.getElementById('appLangBtn').innerText = txt;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (i18n[currentLang][k]) el.innerText = i18n[currentLang][k];
+    });
+    populateDeptDropdowns();
+  }
+
+  function populateDeptDropdowns() {
+    const opts = allDepartments.map(d => `<option value="${d.code}">${d.code} - ${currentLang === 'ar' ? d.nameAr : d.nameEn}</option>`).join('');
+    const allOpt = `<option value="">${currentLang === 'ar' ? 'كل الإدارات' : 'All Departments'}</option>`;
+    document.getElementById('userDeptSelect').innerHTML = opts;
+    document.getElementById('taskDept').innerHTML = opts;
+    document.getElementById('filterDept').innerHTML = allOpt + opts;
+  }
+
+  function handleQuickEnter(e) {
+    e.preventDefault();
+    currentUser = {
+      name: document.getElementById('userNameInput').value.trim(),
+      department: document.getElementById('userDeptSelect').value
+    };
+    document.getElementById('authSection').classList.add('d-none');
+    document.getElementById('appSection').classList.remove('d-none');
+    document.getElementById('userBadge').innerText = `${currentUser.name} (${currentUser.department})`;
+    document.getElementById('taskDept').value = currentUser.department;
+    loadTasks();
+  }
+
+  function logout() { location.reload(); }
+
+  function populateAssignedToList() {
+    const names = new Set();
+    if (currentUser && currentUser.name) names.add(currentUser.name);
+    allTasks.forEach(t => {
+      if (t.assignedTo) names.add(t.assignedTo);
+      if (t.employeeName) names.add(t.employeeName);
+    });
+    document.getElementById('employeesList').innerHTML = [...names].map(n => `<option value="${n}"></option>`).join('');
+  }
+
+  function loadTasks() {
+    showLoader(true);
+    google.script.run.withSuccessHandler(res => {
+      showLoader(false);
+      if (!res.success) return showToast(res.message, false);
+      allTasks = res.tasks || [];
+      populateAssignedToList();
+      renderTasks();
+    }).getTasks(currentUser ? currentUser.email : "");
+  }
+
+  function renderTasks() {
+    const q = document.getElementById('filterSearch').value.toLowerCase();
+    const dept = document.getElementById('filterDept').value;
+    const proj = document.getElementById('filterProject').value;
+    const prio = document.getElementById('filterPriority').value;
+    const stat = document.getElementById('filterStatus').value;
+
+    filteredTasks = allTasks.filter(t => {
+      if (q && !(
+        (t.code && t.code.toLowerCase().includes(q)) ||
+        (t.title && t.title.toLowerCase().includes(q)) ||
+        (t.employeeName && t.employeeName.toLowerCase().includes(q)) ||
+        (t.assignedTo && t.assignedTo.toLowerCase().includes(q))
+      )) return false;
+      if (dept && t.department !== dept) return false;
+      if (proj && t.project !== proj) return false;
+      if (prio && t.priority !== prio) return false;
+      if (stat && t.status !== stat) return false;
+      return true;
+    });
+
+    document.getElementById('tasksTbody').innerHTML = filteredTasks.map(t => `
+      <tr>
+        <td class="fw-bold">${t.code}</td>
+        <td><span class="badge bg-secondary">${t.department}</span></td>
+        <td>${t.project}</td>
+        <td>
+          <div class="fw-semibold">${t.title}</div>
+          <small class="text-muted">${t.description || ''}</small>
+          ${t.pendingReason ? `<div class="text-danger small"><b>Reason:</b> ${t.pendingReason}</div>` : ''}
+        </td>
+        <td>${t.employeeName || '-'}</td>
+        <td><span class="badge bg-info text-dark"><i class="fa-solid fa-user-check me-1"></i>${t.assignedTo || '-'}</span></td>
+        <td><span class="badge badge-priority-${t.priority}">${t.priority}</span></td>
+        <td>${t.deadline || '-'}</td>
+        <td><span class="badge bg-${t.status==='Completed'?'success':t.status==='Pending'?'warning text-dark':t.status==='Cancelled'?'secondary':'primary'}">${t.status}</span></td>
+        <td>
+          <button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" onclick='openEditModal(${JSON.stringify(t)})'><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="handleDeleteTask('${t.code}')"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function handleAddTask(e) {
+    e.preventDefault();
+    const fileInput = document.getElementById('taskPhoto');
+    const taskData = {
+      department: document.getElementById('taskDept').value,
+      project: document.getElementById('taskProject').value,
+      title: document.getElementById('taskTitle').value,
+      description: document.getElementById('taskDesc').value,
+      assignedTo: document.getElementById('taskAssignedTo').value.trim(),
+      priority: document.getElementById('taskPriority').value,
+      deadline: document.getElementById('taskDeadline').value,
+      employeePhone: document.getElementById('taskPhone').value,
+      employeeName: currentUser.name
+    };
+
+    const submitToServer = () => {
+      showLoader(true);
+      google.script.run.withSuccessHandler(res => {
+        showLoader(false);
+        showToast(res.message, res.success);
+        if (res.success) {
+          bootstrap.Modal.getInstance(document.getElementById('addTaskModal')).hide();
+          e.target.reset();
+          document.getElementById('taskDept').value = currentUser.department;
+          loadTasks();
+        }
+      }).addTask(taskData);
+    };
+
+    if (fileInput.files.length > 0) {
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = ev => { taskData.photoBase64 = ev.target.result; taskData.photoName = file.name; submitToServer(); };
+      reader.readAsDataURL(file);
+    } else {
+      submitToServer();
+    }
+  }
+
+  function openEditModal(t) {
+    document.getElementById('editTaskCode').value = t.code;
+    document.getElementById('editTaskCodeLabel').innerText = t.code;
+    document.getElementById('editStatus').value = t.status;
+    document.getElementById('editPendingReason').value = t.pendingReason || '';
+    document.getElementById('editPriority').value = t.priority;
+    document.getElementById('editDeadline').value = t.deadline;
+    togglePendingReason();
+    new bootstrap.Modal(document.getElementById('editTaskModal')).show();
+  }
+
+  function togglePendingReason() {
+    const isPending = document.getElementById('editStatus').value === 'Pending';
+    document.getElementById('pendingReasonDiv').classList.toggle('d-none', !isPending);
+    document.getElementById('editPendingReason').required = isPending;
+  }
+
+  function handleUpdateTask(e) {
+    e.preventDefault();
+    showLoader(true);
+    google.script.run.withSuccessHandler(res => {
+      showLoader(false);
+      showToast(res.message, res.success);
+      if (res.success) {
+        bootstrap.Modal.getInstance(document.getElementById('editTaskModal')).hide();
+        loadTasks();
+      }
+    }).updateTask(currentUser ? currentUser.email : "", {
+      code: document.getElementById('editTaskCode').value,
+      status: document.getElementById('editStatus').value,
+      pendingReason: document.getElementById('editPendingReason').value,
+      priority: document.getElementById('editPriority').value,
+      deadline: document.getElementById('editDeadline').value
+    });
+  }
+
+  function handleDeleteTask(code) {
+    Swal.fire({
+      title: "Delete Task?",
+      text: `Delete task ${code}?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#1a2b4c"
+    }).then(r => {
+      if (!r.isConfirmed) return;
+      showLoader(true);
+      google.script.run.withSuccessHandler(res => {
+        showLoader(false);
+        showToast(res.message, res.success);
+        if (res.success) loadTasks();
+      }).deleteTask(currentUser ? currentUser.email : "", code);
+    });
+  }
+
+  function exportExcel() {
+    const rows = filteredTasks.map(t => ({
+      "Task Code": t.code,
+      "Created Date": t.createdDate,
+      "Created By": t.employeeName,
+      "Assigned To": t.assignedTo,
+      "Phone": t.employeePhone,
+      "Department": t.department,
+      "Project": t.project,
+      "Title": t.title,
+      "Description": t.description,
+      "Priority": t.priority,
+      "Deadline": t.deadline,
+      "Status": t.status,
+      "Pending Reason": t.pendingReason,
+      "Closed Date": t.closedDate,
+      "SLA": t.slaStatus
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "LMD_Tasks");
+    XLSX.writeFile(wb, "LMD_Tasks_Report.xlsx");
+  }
+</script>
 </body>
 </html>
