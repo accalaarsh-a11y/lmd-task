@@ -51,6 +51,16 @@
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
+    .fallback-btn {
+      margin-top: 6px;
+      padding: 8px 16px;
+      background: #c5a059;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
@@ -66,6 +76,9 @@
     </svg>
     <div class="spinner"></div>
     <div style="font-size: 13px; opacity: 0.85;">Loading LMD Daily Tasks...</div>
+    <a class="fallback-btn" href="https://script.google.com/macros/s/AKfycbzX2-3st2tFPUtuhPGKSWo4_6--Eg0fU4xNwEZ6uyXU0ihjjP5bfFt117PLAFs67jOv/exec" target="_blank">
+      Open Direct App
+    </a>
   </div>
 
   <iframe
@@ -73,7 +86,15 @@
     class="app-frame"
     src="https://script.google.com/macros/s/AKfycbzX2-3st2tFPUtuhPGKSWo4_6--Eg0fU4xNwEZ6uyXU0ihjjP5bfFt117PLAFs67jOv/exec"
     allow="camera; microphone; clipboard-read; clipboard-write"
-    onload="document.getElementById('splash').classList.add('hidden')">
+    onload="hideSplash()">
   </iframe>
+
+  <script>
+    function hideSplash() {
+      const el = document.getElementById('splash');
+      if (el) el.classList.add('hidden');
+    }
+    setTimeout(hideSplash, 4500);
+  </script>
 </body>
 </html>
